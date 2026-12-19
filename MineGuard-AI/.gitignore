@@ -1,0 +1,15 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/mineguard.db
+backend/instance/
+backend/uploads/*
+backend/.pytest_cache/
+backend/tests/__pycache__/
+frontend/.vite/
+frontend/src/assets/
+.env
+.venv/
+.venv311/

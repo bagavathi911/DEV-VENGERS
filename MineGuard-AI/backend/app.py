@@ -1,10 +1,30 @@
 import os
+import subprocess
 from flask import Flask, jsonify, send_from_directory
 from flask_cors import CORS
 from config import Config
 from models_db import db, MineZone
 from services import ModelService
 from routes import api
+
+
+def _ensure_frontend(app):
+    dist = app.config["FRONTEND_DIST"]
+    if os.path.isfile(os.path.join(dist, "index.html")):
+        return
+
+    frontend = os.path.dirname(dist)
+    if not os.path.isfile(os.path.join(frontend, "package.json")):
+        raise RuntimeError(f"Frontend files not found at '{frontend}'")
+
+    node_modules = os.path.join(frontend, "node_modules")
+    if not os.path.isdir(node_modules):
+        subprocess.run(["npm.cmd", "install"], cwd=frontend, shell=True, check=True)
+
+    subprocess.run(["npm.cmd", "run", "build"], cwd=frontend, shell=True, check=True)
+
+    if not os.path.isfile(os.path.join(dist, "index.html")):
+        raise RuntimeError(f"Frontend build did not create '{dist}/index.html'")
 
 
 def create_app(config=None):
@@ -15,6 +35,7 @@ def create_app(config=None):
     db.init_app(app)
     app.extensions["ml"] = ModelService(app.config["ARTIFACT_DIR"], app.config["SELECTED_MODEL"],
                                          app.config["RESULTS_DIR"])  # loaded once
+    _ensure_frontend(app)
     app.register_blueprint(api)
 
     @app.get("/")
